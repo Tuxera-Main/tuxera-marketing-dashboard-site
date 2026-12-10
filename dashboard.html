@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tuxera — Marketing Inventory v48</title>
+<title>Tuxera — Marketing Inventory v49</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -804,7 +804,7 @@ td.url-cell {
 <!-- TOP BAR -->
 <div class="topbar">
   <div class="topbar-logo">Tuxera<span>.</span></div>
-  <div class="topbar-sub">Marketing Inventory v48</div>
+  <div class="topbar-sub">Marketing Inventory v49</div>
   <div class="topbar-actions">
     <span id="sixsenseStatus" style="font-size:11px;color:rgba(255,255,255,.45);display:none"></span>
     <span id="autoStatus" style="font-size:11px;color:rgba(255,255,255,.45);display:none"></span>
@@ -994,10 +994,9 @@ td.url-cell {
       <div style="background:var(--bg);border-radius:8px;padding:12px 14px">
         <div style="font-size:13px;font-weight:500;color:var(--ink);margin-bottom:8px">Model used for AI features</div>
         <select id="modelSelect" onchange="saveModel()" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:13px 'DM Sans',sans-serif;background:white;color:var(--ink);outline:none">
-          <option value="claude-opus-4-1-20250805">Claude Opus 4.1 — most capable</option>
-          <option value="claude-sonnet-4-5-20250929">Claude Sonnet 4.5 — best for most tasks</option>
-          <option value="claude-sonnet-4-20250514">Claude Sonnet 4 — older</option>
-          <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 — fastest, lowest cost</option>
+          <option value="claude-opus-5-5">Claude Opus 5.5 — most capable</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 — best for most tasks</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5 — fastest, lowest cost</option>
         </select>
         <div style="font-size:11px;color:var(--ink3);margin-top:8px">Saved in your browser. Applies to Page Insight, Refresh Brief, Draft Refresh, and Localisation. If a model name changes, update the list in the code. Check docs.claude.com for current model names.</div>
       </div>
@@ -1968,7 +1967,7 @@ Give a concise marketing assessment (3-4 sentences): Is this page strategically 
   fetch('https://api.anthropic.com/v1/messages', {
     method:'POST',
     headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:getModel(),max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    body:JSON.stringify({model:getModel(),max_tokens:4000,messages:[{role:'user',content:prompt}]})
   }).then(r=>r.json()).then(d=>{
     box.className='';
     if (d.error) { box.className='error'; box.textContent='API Error: ' + d.error.message; return; }
@@ -2029,7 +2028,7 @@ Question: ${q}`;
   fetch('https://api.anthropic.com/v1/messages', {
     method:'POST',
     headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:getModel(),max_tokens:1000,messages:[{role:'user',content:fullPrompt}]})
+    body:JSON.stringify({model:getModel(),max_tokens:4000,messages:[{role:'user',content:fullPrompt}]})
   }).then(r=>r.json()).then(d=>{
     if (d.error) { out.className='placeholder'; out.textContent='API Error: ' + d.error.message; return; }
     const text = d.content?.find(b=>b.type==='text')?.text;
@@ -2374,9 +2373,14 @@ function checkApiKey() {
 // Default model. Update this and the <option> list in the settings
 // panel when Anthropic releases newer models. Current names are at
 // docs.claude.com/en/docs/about-claude/models
-const DEFAULT_MODEL = 'claude-sonnet-4-5-20250929';
+const DEFAULT_MODEL = 'claude-sonnet-5-5';
+// Models that Anthropic has retired. A browser that saved one of these
+// falls back to DEFAULT_MODEL instead of getting not_found_error.
+const RETIRED_MODELS = ['claude-opus-4-1-20250805','claude-sonnet-4-5-20250929','claude-sonnet-4-20250514'];
 function getModel() {
-  return localStorage.getItem('tuxera_model') || DEFAULT_MODEL;
+  const m = localStorage.getItem('tuxera_model');
+  if (!m || RETIRED_MODELS.indexOf(m) !== -1) return DEFAULT_MODEL;
+  return m;
 }
 function saveModel() {
   const val = document.getElementById('modelSelect').value;
@@ -2632,7 +2636,7 @@ function runContentTool(mode) {
         },
         body: JSON.stringify({
           model: getModel(),
-          max_tokens: 2000,
+          max_tokens: 8000,
           messages: [{ role: 'user', content: prompt }]
         })
       }).then(function(r) { return r.json(); }).then(function(d) {
@@ -2894,7 +2898,7 @@ async function generateLocalisation(lang) {
       },
       body: JSON.stringify({
         model: getModel(),
-        max_tokens: 4000,
+        max_tokens: 16000,
         messages: [{ role: 'user', content: prompt }]
       })
     });
