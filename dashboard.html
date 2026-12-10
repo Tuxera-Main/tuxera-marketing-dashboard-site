@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tuxera — Marketing Inventory v50</title>
+<title>Tuxera — Marketing Inventory v51</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -804,7 +804,7 @@ td.url-cell {
 <!-- TOP BAR -->
 <div class="topbar">
   <div class="topbar-logo">Tuxera<span>.</span></div>
-  <div class="topbar-sub">Marketing Inventory v50</div>
+  <div class="topbar-sub">Marketing Inventory v51</div>
   <div class="topbar-actions">
     <span id="sixsenseStatus" style="font-size:11px;color:rgba(255,255,255,.45);display:none"></span>
     <span id="autoStatus" style="font-size:11px;color:rgba(255,255,255,.45);display:none"></span>
@@ -2557,7 +2557,7 @@ function runContentTool(mode) {
           pageTitle = item.title && item.title.rendered ? item.title.rendered : slug;
           var div = document.createElement('div');
           div.innerHTML = item.content && item.content.rendered ? item.content.rendered : '';
-          pageContent = div.textContent.replace(/\s+/g, ' ').trim().slice(0, 3000);
+          pageContent = div.textContent.replace(/\s+/g, ' ').trim().slice(0, 15000); // v51: was 3000
           div.innerHTML = item.excerpt && item.excerpt.rendered ? item.excerpt.rendered : '';
           pageExcerpt = div.textContent.trim();
         }
@@ -2588,7 +2588,7 @@ function runContentTool(mode) {
       var brandCtx = getBrandContext() + '\n\n' + getMediaKitContext();
       var todayStr = TODAY.toISOString().slice(0,10);
 
-      var contentBlock = pageContent ? 'Current page content (first 3000 chars):\n' + pageContent : 'No content available.';
+      var contentBlock = pageContent ? 'Current page content' + (pageContent.length >= 15000 ? ' (first 15000 chars)' : '') + ':\n' + pageContent : 'No content available.';
       var excerptBlock = pageExcerpt ? 'Current excerpt: ' + pageExcerpt : '';
 
       var prompt = '';
