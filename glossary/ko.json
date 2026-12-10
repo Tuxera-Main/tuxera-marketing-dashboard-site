@@ -1,0 +1,40 @@
+{
+  "language": "Korean",
+  "locale": "ko",
+  "wp_path": "kr",
+  "status": "seeded_from_live_site",
+  "notes": "Terms extracted from approved live pages at tuxera.com/kr/. Tuxera and product names stay in English. Tone: polite formal B2B register (있습니다/습니다 form). Note the WordPress path is /kr/ even though the locale code is ko.",
+  "keep_in_english": [
+    "Tuxera",
+    "FlashFX Tera",
+    "EdgeFS",
+    "NitroFS",
+    "Fusion SMB",
+    "TCP/IP Stack",
+    "GravityCS"
+  ],
+  "ctas": {
+    "Global support": "글로벌 지원",
+    "Contact us": "문의하기",
+    "Talk to an expert": "문의하기"
+  },
+  "navigation_and_sections": {
+    "Contact": "문의하기",
+    "Location": "위치",
+    "Sales inquiry": "영업팀 문의"
+  },
+  "regions": {
+    "Finland, global headquarters": "핀란드, 글로벌 본사",
+    "China": "중국",
+    "Germany": "독일",
+    "Japan": "일본",
+    "Korea": "한국",
+    "North America": "북미",
+    "Taiwan": "대만",
+    "Hungary": "헝가리"
+  },
+  "boilerplate": {
+    "Tuxera operates worldwide": "Tuxera는 전 세계를 무대로 운영되고 있습니다",
+    "Have a question? Talk to a Tuxera expert.": "문의사항이 있으신가요? Tuxera 전문가에게 문의해 보세요."
+  }
+}

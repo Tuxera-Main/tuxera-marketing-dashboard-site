@@ -1,0 +1,19 @@
+{
+  "language": "Chinese (Simplified)",
+  "locale": "zh",
+  "status": "pending_approval",
+  "notes": "Approved Chinese terms are NOT yet ready. Until Ray Chen approves a termbase, the skill should translate Chinese fresh following the rules in SKILL.md and clearly flag all Chinese glossary-level terms (nav, footer, CTAs, headings) as UNVERIFIED so Ray can review them. Once approved, populate the sections below and change status to approved. Use Simplified Chinese (mainland standard), not Traditional.",
+  "keep_in_english": [
+    "Tuxera",
+    "FlashFX Tera",
+    "EdgeFS",
+    "NitroFS",
+    "Fusion SMB",
+    "TCP/IP Stack",
+    "GravityCS"
+  ],
+  "ctas": {},
+  "navigation_and_sections": {},
+  "regions": {},
+  "boilerplate": {}
+}

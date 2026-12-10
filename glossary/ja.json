@@ -1,0 +1,45 @@
+{
+  "language": "Japanese",
+  "locale": "ja",
+  "status": "seeded_from_live_site",
+  "notes": "Terms extracted from approved live pages at tuxera.com/ja/. Tuxera and product names stay in English. Tone: polite formal B2B register (です/ます form).",
+  "keep_in_english": [
+    "Tuxera",
+    "FlashFX Tera",
+    "EdgeFS",
+    "NitroFS",
+    "Fusion SMB",
+    "TCP/IP Stack",
+    "GravityCS"
+  ],
+  "ctas": {
+    "Learn more": "詳しくはこちら",
+    "Contact us": "お問い合わせ",
+    "Apply": "応募する",
+    "Talk to an expert": "詳しくはこちら"
+  },
+  "navigation_and_sections": {
+    "Mission": "ミッション",
+    "Vision": "ビジョン",
+    "Values": "バリュー",
+    "Staff": "スタッフ",
+    "Leadership team": "経営幹部の紹介",
+    "Board of directors": "取締役会",
+    "Tuxera careers": "Tuxeraの採用情報"
+  },
+  "boilerplate": {
+    "Keeping data secure": "データを安全に保護",
+    "Ultra-reliable data solutions for critical workloads": "クリティカルなワークロード向けの超高信頼性データソリューション"
+  },
+  "job_titles": {
+    "CEO": "最高経営責任者（CEO）",
+    "CFO": "最高財務責任者（CFO）",
+    "VP, Embedded Business": "組込みビジネス担当 副社長",
+    "VP, Marketing": "マーケティング担当 副社長",
+    "VP, People & Culture": "ピープル＆カルチャー担当 副社長",
+    "VP, Global Sales & Strategy": "グローバル営業＆戦略担当 副社長",
+    "Founder, Corporate Ventures, Board member": "Corporate Ventures創設者、取締役",
+    "Chair of the Board": "取締役会長",
+    "Board member": "取締役"
+  }
+}
