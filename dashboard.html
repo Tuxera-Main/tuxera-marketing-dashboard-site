@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tuxera — Marketing Inventory v49</title>
+<title>Tuxera — Marketing Inventory v50</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -804,7 +804,7 @@ td.url-cell {
 <!-- TOP BAR -->
 <div class="topbar">
   <div class="topbar-logo">Tuxera<span>.</span></div>
-  <div class="topbar-sub">Marketing Inventory v49</div>
+  <div class="topbar-sub">Marketing Inventory v50</div>
   <div class="topbar-actions">
     <span id="sixsenseStatus" style="font-size:11px;color:rgba(255,255,255,.45);display:none"></span>
     <span id="autoStatus" style="font-size:11px;color:rgba(255,255,255,.45);display:none"></span>
@@ -1100,6 +1100,11 @@ td.url-cell {
     </div>
 
     <div class="drawer-section">
+      <div class="drawer-section-title">📚 Translation glossary (shared)</div>
+      <div id="glossaryPanel" style="font-size:12px;color:var(--ink2)"></div>
+    </div>
+
+    <div class="drawer-section">
       <div class="drawer-section-title">📋 Alert History</div>
       <div id="alertHistory" style="font-size:12px;color:var(--ink3);background:var(--bg);border-radius:6px;padding:10px 12px;min-height:40px;line-height:1.7"></div>
     </div>
@@ -1184,7 +1189,7 @@ td.url-cell {
     </div>
     <div class="drawer-section">
       <div class="drawer-section-title">🌐 Localisation</div>
-      <div style="font-size:12px;color:var(--ink2);margin-bottom:8px">Generate a full translation of this page and download as Excel for review.</div>
+      <div style="font-size:12px;color:var(--ink2);margin-bottom:8px">Full translation of the live page using the tuxera-localisation rules and the shared glossary. Downloads a review sheet (CSV) for the regional reviewer.</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="loc-btn" id="locBtnCN" onclick="generateLocalisation('zh')">🇨🇳 Generate Chinese</button>
         <button class="loc-btn" id="locBtnKR" onclick="generateLocalisation('ko')">🇰🇷 Generate Korean</button>
@@ -2179,6 +2184,7 @@ function openSettings() {
   const ms = document.getElementById('modelSelect');
   if (ms) ms.value = getModel();
   applySettingsToUI();
+  renderGlossaryPanel();
   document.getElementById('settingsOverlay').classList.add('open');
   document.getElementById('settingsPanel').classList.add('open');
 }
@@ -2536,9 +2542,8 @@ function runContentTool(mode) {
   else if (section === 'Whitepapers') wpType = 'whitepapers';
 
   const wpEndpoint = 'https://www.tuxera.com/wp-json/wp/v2/' + wpType + '?slug=' + slug + '&_fields=title,content,excerpt';
-  const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(wpEndpoint);
-
-  fetch(proxyUrl)
+  // v50: fetch tuxera.com directly (CORS now allowed), no proxy
+  fetch(wpEndpoint, { cache: 'no-cache' })
     .then(function(r) { return r.json(); })
     .then(function(data) {
       var pageTitle = slug;
@@ -2546,7 +2551,7 @@ function runContentTool(mode) {
       var pageExcerpt = '';
 
       try {
-        var items = JSON.parse(data.contents);
+        var items = Array.isArray(data) ? data : JSON.parse(data.contents);
         if (items && items.length > 0) {
           var item = items[0];
           pageTitle = item.title && item.title.rendered ? item.title.rendered : slug;
@@ -2804,24 +2809,174 @@ function sendTestKoreaPing() {
 
 
 // ─── LOCALISATION ────────────────────────────────────────────
+// ─── LOCALISATION (v50: tuxera-localisation skill rules + shared glossary) ───
+// The glossary files are the shared translation memory. They live in the public
+// site repo next to this dashboard and are fetched on every run, so a term
+// approved once is used by everyone's next translation. Embedded copies below
+// are a fallback for when the fetch fails (same content as the skill's files).
+const GLOSSARY_BASE = 'https://tuxera-main.github.io/tuxera-marketing-dashboard-site/glossary/';
+const GLOSSARY_COMMIT_MODE = 'download'; // 'download' (manual commit) or 'zapier' (hook commits via GitHub token)
+const GLOSSARY_FALLBACK = {"ko": {"language": "Korean", "locale": "ko", "wp_path": "kr", "status": "seeded_from_live_site", "notes": "Terms extracted from approved live pages at tuxera.com/kr/. Tuxera and product names stay in English. Tone: polite formal B2B register (있습니다/습니다 form). Note the WordPress path is /kr/ even though the locale code is ko.", "keep_in_english": ["Tuxera", "FlashFX Tera", "EdgeFS", "NitroFS", "Fusion SMB", "TCP/IP Stack", "GravityCS"], "ctas": {"Global support": "글로벌 지원", "Contact us": "문의하기", "Talk to an expert": "문의하기"}, "navigation_and_sections": {"Contact": "문의하기", "Location": "위치", "Sales inquiry": "영업팀 문의"}, "regions": {"Finland, global headquarters": "핀란드, 글로벌 본사", "China": "중국", "Germany": "독일", "Japan": "일본", "Korea": "한국", "North America": "북미", "Taiwan": "대만", "Hungary": "헝가리"}, "boilerplate": {"Tuxera operates worldwide": "Tuxera는 전 세계를 무대로 운영되고 있습니다", "Have a question? Talk to a Tuxera expert.": "문의사항이 있으신가요? Tuxera 전문가에게 문의해 보세요."}}, "ja": {"language": "Japanese", "locale": "ja", "status": "seeded_from_live_site", "notes": "Terms extracted from approved live pages at tuxera.com/ja/. Tuxera and product names stay in English. Tone: polite formal B2B register (です/ます form).", "keep_in_english": ["Tuxera", "FlashFX Tera", "EdgeFS", "NitroFS", "Fusion SMB", "TCP/IP Stack", "GravityCS"], "ctas": {"Learn more": "詳しくはこちら", "Contact us": "お問い合わせ", "Apply": "応募する", "Talk to an expert": "詳しくはこちら"}, "navigation_and_sections": {"Mission": "ミッション", "Vision": "ビジョン", "Values": "バリュー", "Staff": "スタッフ", "Leadership team": "経営幹部の紹介", "Board of directors": "取締役会", "Tuxera careers": "Tuxeraの採用情報"}, "boilerplate": {"Keeping data secure": "データを安全に保護", "Ultra-reliable data solutions for critical workloads": "クリティカルなワークロード向けの超高信頼性データソリューション"}, "job_titles": {"CEO": "最高経営責任者（CEO）", "CFO": "最高財務責任者（CFO）", "VP, Embedded Business": "組込みビジネス担当 副社長", "VP, Marketing": "マーケティング担当 副社長", "VP, People & Culture": "ピープル＆カルチャー担当 副社長", "VP, Global Sales & Strategy": "グローバル営業＆戦略担当 副社長", "Founder, Corporate Ventures, Board member": "Corporate Ventures創設者、取締役", "Chair of the Board": "取締役会長", "Board member": "取締役"}}, "zh": {"language": "Chinese (Simplified)", "locale": "zh", "status": "pending_approval", "notes": "Approved Chinese terms are NOT yet ready. Until Ray Chen approves a termbase, the skill should translate Chinese fresh following the rules in SKILL.md and clearly flag all Chinese glossary-level terms (nav, footer, CTAs, headings) as UNVERIFIED so Ray can review them. Once approved, populate the sections below and change status to approved. Use Simplified Chinese (mainland standard), not Traditional.", "keep_in_english": ["Tuxera", "FlashFX Tera", "EdgeFS", "NitroFS", "Fusion SMB", "TCP/IP Stack", "GravityCS"], "ctas": {}, "navigation_and_sections": {}, "regions": {}, "boilerplate": {}}};
+
+const LOC_LANG = {
+  zh: { name: 'Chinese (Simplified)', flag: '🇨🇳', btn: 'locBtnCN', label: '🇨🇳 Generate Chinese',
+        register: 'professional Simplified Chinese suited to the mainland China market (not Traditional Chinese)' },
+  ko: { name: 'Korean', flag: '🇰🇷', btn: 'locBtnKR', label: '🇰🇷 Generate Korean',
+        register: 'polite formal B2B register (습니다/있습니다 form)' },
+  ja: { name: 'Japanese', flag: '🇯🇵', btn: 'locBtnJP', label: '🇯🇵 Generate Japanese',
+        register: 'polite formal B2B register (です/ます form)' }
+};
+
+async function loadGlossary(lang) {
+  try {
+    const r = await fetch(GLOSSARY_BASE + lang + '.json', { cache: 'no-cache' });
+    if (r.ok) {
+      const g = await r.json();
+      if (g && g.locale === lang) return { glossary: g, source: 'repo' };
+    }
+  } catch(e) {}
+  return { glossary: JSON.parse(JSON.stringify(GLOSSARY_FALLBACK[lang])), source: 'embedded' };
+}
+
+// Every category that maps English => translation counts as an approved term.
+function glossaryTerms(g) {
+  const terms = [];
+  Object.keys(g).forEach(function(key) {
+    const v = g[key];
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      Object.keys(v).forEach(function(en) { terms.push({ en: en, tr: v[en], category: key }); });
+    }
+  });
+  return terms;
+}
+
+// Turn WordPress HTML into numbered segments in reading order, keeping the
+// heading hierarchy so the translation (and the review sheet) can mirror it.
+function htmlToSegments(html, title) {
+  const segs = [];
+  if (title) segs.push({ section: 'Title', en: title.trim() });
+  const doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+  const blockSel = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,td,th';
+  doc.querySelectorAll(blockSel + ',img[alt],a.btn,a.button,.wp-block-button a,button').forEach(function(el) {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'img') {
+      const alt = (el.getAttribute('alt') || '').trim();
+      if (alt) segs.push({ section: 'Image alt text', en: alt });
+      return;
+    }
+    if (el.querySelector(blockSel)) return; // nested block: its children will be listed instead
+    const text = el.textContent.replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    let section;
+    if (/^h[1-6]$/.test(tag)) section = tag.toUpperCase();
+    else if (tag === 'li') section = 'List item';
+    else if (tag === 'blockquote') section = 'Quote';
+    else if (tag === 'figcaption') section = 'Caption';
+    else if (tag === 'td' || tag === 'th') section = 'Table cell';
+    else if (tag === 'a' || tag === 'button') section = 'CTA';
+    else section = 'Paragraph';
+    if (segs.length && segs[segs.length - 1].en === text) return; // button text inside a paragraph
+    segs.push({ section: section, en: text });
+  });
+  return segs;
+}
+
+function buildLocalisationPrompt(lang, glossary, pageUrl, segments) {
+  const L = LOC_LANG[lang];
+  const terms = glossaryTerms(glossary);
+  const keep = glossary.keep_in_english || [];
+  const pending = glossary.status === 'pending_approval';
+  let p = 'You are localising a Tuxera website page (Tuxera is a Finnish B2B data management software company: file systems, networking stacks, for automotive, aerospace, industrial and IoT customers). '
+    + 'Translate the numbered English segments below into ' + L.name + ' for the regional team to review.\n\n'
+    + 'RULES\n'
+    + '- Produce a full professional translation of every segment, never a summary. Keep one translation per segment, same order, same segment numbers.\n'
+    + '- Register: ' + L.register + '.\n'
+    + '- Keep these names in English exactly as written: ' + keep.join(', ') + '.\n'
+    + '- Leave email addresses, URLs, code and file format names unchanged.\n'
+    + '- Keep the meaning and structure of headings; a heading stays a heading.\n';
+  if (terms.length) {
+    p += '- Apply these approved glossary terms exactly whenever the English term or phrase appears (do not retranslate them):\n';
+    terms.forEach(function(t) { p += '    "' + t.en + '" => "' + t.tr + '"\n'; });
+  } else {
+    p += '- The ' + L.name + ' glossary has no approved terms yet.\n';
+  }
+  p += '- Recurring site strings (navigation labels, footer text, CTAs, section labels, job titles, boilerplate) that are NOT in the approved list are glossary candidates: translate them and list them in "candidates" so they can be approved once and reused.\n'
+    + (pending ? '- The ' + L.name + ' glossary is pending reviewer approval, so mark every recurring site string as "unverified".\n' : '')
+    + '\nSOURCE PAGE: ' + pageUrl + '\n\n'
+    + 'SEGMENTS\n';
+  segments.forEach(function(s, i) { p += (i + 1) + '. [' + s.section + '] ' + s.en + '\n'; });
+  p += '\nOUTPUT\n'
+    + 'Return ONLY a JSON array, no prose and no code fences. One object per segment, in order:\n'
+    + '{"i": <segment number>, "tr": "<translation>", "glossary_status": "<approved term | new candidate | unverified | empty string>", "candidates": [{"en": "<English recurring string>", "tr": "<its translation>"}]}\n'
+    + '"glossary_status" is "approved term" when the segment is covered by an approved glossary term, "new candidate" when it is a recurring site string you translated fresh, "unverified" as instructed above, otherwise an empty string. "candidates" is usually an empty array.';
+  return p;
+}
+
+function parseLocalisationJson(text) {
+  let t = String(text || '').trim();
+  t = t.replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '');
+  const start = t.indexOf('['), end = t.lastIndexOf(']');
+  if (start === -1 || end === -1) throw new Error('No JSON array in the model response');
+  const arr = JSON.parse(t.slice(start, end + 1));
+  if (!Array.isArray(arr)) throw new Error('Model response is not a JSON array');
+  return arr;
+}
+
+function csvEscape(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+
+function downloadTextFile(name, content, mime) {
+  const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Glossary candidates collected from runs. Stored per browser (localStorage),
+// so they are NOT shared until approved and committed to the glossary file.
+function getGlossaryCandidates() {
+  try { return JSON.parse(localStorage.getItem('tuxera_glossary_candidates') || '{}'); } catch(e) { return {}; }
+}
+function addGlossaryCandidates(lang, list, pageUrl) {
+  if (!list || !list.length) return 0;
+  const all = getGlossaryCandidates();
+  const cur = all[lang] || [];
+  let added = 0;
+  list.forEach(function(c) {
+    if (!c || !c.en || !c.tr) return;
+    const en = String(c.en).trim(), tr = String(c.tr).trim();
+    if (!en || !tr) return;
+    if (cur.some(function(x) { return x.en.toLowerCase() === en.toLowerCase(); })) return;
+    cur.push({ en: en, tr: tr, page: pageUrl, date: new Date().toISOString().slice(0, 10), approved: false });
+    added++;
+  });
+  all[lang] = cur;
+  localStorage.setItem('tuxera_glossary_candidates', JSON.stringify(all));
+  return added;
+}
+
 async function generateLocalisation(lang) {
   if (!drawerUrl) return;
   if (!getApiKey()) { checkApiKey(); return; }
 
-  const langNames = { zh: 'Chinese', ko: 'Korean', ja: 'Japanese' };
-  const langName = langNames[lang] || lang;
-  const btnIds = { zh: 'locBtnCN', ko: 'locBtnKR', ja: 'locBtnJP' };
-  const btn = document.getElementById(btnIds[lang]);
+  const L = LOC_LANG[lang];
+  const btn = document.getElementById(L.btn);
   const status = document.getElementById('locStatus');
+  const finish = function(msg) { status.textContent = msg; btn.classList.remove('generating'); btn.textContent = L.label; };
 
   btn.classList.add('generating');
   btn.textContent = 'Generating…';
-  status.textContent = 'Fetching page content from WordPress…';
+  status.textContent = 'Loading ' + L.name + ' glossary…';
 
+  const gl = await loadGlossary(lang);
+  const glossary = gl.glossary;
+  const approvedCount = glossaryTerms(glossary).length;
+
+  status.textContent = 'Fetching page content from WordPress…';
   const p = pages.find(x => x.url === drawerUrl);
   const slug = drawerUrl.replace(/\/$/, '').split('/').pop();
   const section = p ? p.section || '' : '';
-
   var wpType = 'pages';
   if (section === 'Blog Posts') wpType = 'posts';
   else if (section === 'Products') wpType = 'our-products';
@@ -2829,63 +2984,41 @@ async function generateLocalisation(lang) {
   else if (section === 'Success Stories') wpType = 'success_story';
   else if (section === 'Technical Articles') wpType = 'technical-articles';
   else if (section === 'Whitepapers') wpType = 'whitepapers';
-
   const wpEndpoint = 'https://www.tuxera.com/wp-json/wp/v2/' + wpType + '?slug=' + slug + '&_fields=title,content,excerpt';
-  const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(wpEndpoint);
 
   var pageTitle = slug;
-  var pageContent = '';
-  var pageExcerpt = '';
-
+  var segments = [];
+  var contentSource = 'live';
   try {
-    const r = await fetch(proxyUrl);
-    const data = await r.json();
-    const items = JSON.parse(data.contents);
+    const r = await fetch(wpEndpoint, { cache: 'no-cache' });
+    const items = await r.json();
     if (items && items.length > 0) {
       const item = items[0];
-      pageTitle = item.title && item.title.rendered ? item.title.rendered : slug;
       const div = document.createElement('div');
-      div.innerHTML = item.content && item.content.rendered ? item.content.rendered : '';
-      pageContent = div.textContent.replace(/\s+/g, ' ').trim();
-      div.innerHTML = item.excerpt && item.excerpt.rendered ? item.excerpt.rendered : '';
-      pageExcerpt = div.textContent.trim();
+      div.innerHTML = item.title && item.title.rendered ? item.title.rendered : '';
+      pageTitle = div.textContent.trim() || slug;
+      segments = htmlToSegments(item.content && item.content.rendered ? item.content.rendered : '', pageTitle);
     }
   } catch(e) {}
 
-  if (!pageContent) {
-    status.textContent = 'Could not fetch live content — using cached summary.';
+  if (segments.length < 2) {
+    // Fall back to the embedded snapshot (summary only) when the live page cannot be read
+    contentSource = 'snapshot';
     var allContent = [
-      ...(TUXERA_CONTENT.success_stories || []),
-      ...(TUXERA_CONTENT.blog_posts || []),
-      ...(TUXERA_CONTENT.tech_articles || []),
-      ...(TUXERA_CONTENT.whitepapers || []),
-      ...(TUXERA_CONTENT.products || []),
-      ...(TUXERA_CONTENT.industries || [])
+      ...(TUXERA_CONTENT.success_stories || []), ...(TUXERA_CONTENT.blog_posts || []),
+      ...(TUXERA_CONTENT.tech_articles || []), ...(TUXERA_CONTENT.whitepapers || []),
+      ...(TUXERA_CONTENT.products || []), ...(TUXERA_CONTENT.industries || [])
     ];
     var existing = allContent.find(function(c) { return c.url === drawerUrl; });
-    if (existing) { pageContent = existing.summary; pageTitle = existing.title; }
+    if (existing) {
+      pageTitle = existing.title || slug;
+      segments = [{ section: 'Title', en: pageTitle }, { section: 'Summary (snapshot)', en: existing.summary || '' }].filter(function(s) { return s.en; });
+    }
   }
+  if (!segments.length) { finish('No content available for this page.'); return; }
 
-  if (!pageContent) {
-    status.textContent = 'No content available for this page.';
-    btn.classList.remove('generating');
-    btn.textContent = btnIds[lang] === 'locBtnCN' ? '🇨🇳 Generate Chinese' : btnIds[lang] === 'locBtnKR' ? '🇰🇷 Generate Korean' : '🇯🇵 Generate Japanese';
-    return;
-  }
-
-  status.textContent = 'Translating to ' + langName + '…';
-
-  const prompt = 'You are a professional translator and B2B content specialist for Tuxera, a Finnish data management software company.\n\n'
-    + 'Translate the following page content from English to ' + langName + '.\n\n'
-    + 'Rules:\n'
-    + '- Produce a full, professional translation — not a summary\n'
-    + '- Preserve all headings, structure, and formatting\n'
-    + '- Keep product names in English (e.g. FlashFX Tera, EdgeFS, NitroFS, Fusion SMB, TCP/IP Stack)\n'
-    + '- Keep "Tuxera" in English\n'
-    + '- Adapt tone for B2B technical audience in ' + langName + '-speaking markets\n'
-    + '- Return ONLY the translated content, no explanations\n\n'
-    + 'PAGE TITLE: ' + pageTitle + '\n\n'
-    + 'PAGE CONTENT:\n' + pageContent;
+  status.textContent = 'Translating ' + segments.length + ' segments to ' + L.name + ' (' + approvedCount + ' glossary terms, ' + gl.source + ')…';
+  const prompt = buildLocalisationPrompt(lang, glossary, drawerUrl, segments);
 
   try {
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
@@ -2902,64 +3035,128 @@ async function generateLocalisation(lang) {
         messages: [{ role: 'user', content: prompt }]
       })
     });
-
     const d = await resp.json();
-    if (d.error) {
-      status.textContent = 'Error: ' + d.error.message;
-      btn.classList.remove('generating');
-      return;
-    }
+    if (d.error) { finish('Error: ' + d.error.message); return; }
+    const text = d.content && d.content.find(b => b.type === 'text') ? d.content.find(b => b.type === 'text').text : '';
+    if (!text) { finish('Translation failed — no content returned' + (d.stop_reason === 'max_tokens' ? ' (page too long for one run)' : '') + '.'); return; }
 
-    const translatedText = d.content && d.content.find(b => b.type === 'text') ? d.content.find(b => b.type === 'text').text : '';
+    let rows;
+    try { rows = parseLocalisationJson(text); }
+    catch(e) { finish('Could not read the translation (' + e.message + '). Try again.'); return; }
 
-    if (!translatedText) {
-      status.textContent = 'Translation failed — no content returned.';
-      btn.classList.remove('generating');
-      return;
-    }
+    const byIndex = {};
+    rows.forEach(function(r) { if (r && r.i != null) byIndex[Number(r.i)] = r; });
+    let candidates = [];
+    const out = [['Section', 'English source', L.name + ' translation', 'Char count', 'Glossary status', 'Reviewer comment', 'Approved (Y/N)']];
+    segments.forEach(function(s, i) {
+      const r = byIndex[i + 1] || {};
+      const tr = r.tr != null ? String(r.tr) : '';
+      out.push([s.section, s.en, tr, tr.length, r.glossary_status || '', '', '']);
+      if (Array.isArray(r.candidates)) candidates = candidates.concat(r.candidates);
+    });
+    const missing = segments.filter(function(s, i) { return !byIndex[i + 1]; }).length;
+    const added = addGlossaryCandidates(lang, candidates, drawerUrl);
 
-    status.textContent = 'Generating Excel file…';
-
-    // Build Excel as CSV with BOM for proper encoding
-    const rows = [
-      ['Section', 'English', langName + ' Translation', 'Reviewer Notes'],
-      ['Page Title', pageTitle, translatedText.split('\n')[0] || '', ''],
+    const meta = [
+      ['Source URL', drawerUrl], ['Target language', L.name], ['Date', new Date().toISOString().slice(0, 10)],
+      ['Content source', contentSource === 'live' ? 'live page (WordPress REST API)' : 'embedded snapshot summary only'],
+      ['Glossary', gl.source === 'repo' ? 'shared file from site repo' : 'embedded fallback copy', approvedCount + ' approved terms', 'status: ' + (glossary.status || '')],
+      ['Reviewed by', '', 'Date', '', 'Status', 'Draft'], []
     ];
+    const csv = '﻿' + meta.concat(out).map(function(row) { return row.map(csvEscape).join(','); }).join('\n');
+    downloadTextFile('tuxera_' + slug + '_' + lang + '_review_' + new Date().toISOString().slice(0, 10) + '.csv', csv, 'text/csv;charset=utf-8;');
 
-    // Split content into paragraphs
-    const enParagraphs = pageContent.split('\n').filter(l => l.trim());
-    const trParagraphs = translatedText.split('\n').filter(l => l.trim());
-    const maxRows = Math.max(enParagraphs.length, trParagraphs.length);
-
-    for (let i = 0; i < maxRows; i++) {
-      const en = enParagraphs[i] || '';
-      const tr = trParagraphs[i] || '';
-      if (en || tr) {
-        rows.push(['Content', en, tr, '']);
-      }
-    }
-
-    // Generate CSV with UTF-8 BOM
-    const csvContent = '\uFEFF' + rows.map(row =>
-      row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',')
-    ).join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'tuxera_' + slug + '_' + lang + '_translation.csv';
-    a.click();
-    URL.revokeObjectURL(a.href);
-
-    status.textContent = '✅ ' + langName + ' translation downloaded!';
-
+    finish('✅ ' + L.name + ' review sheet downloaded: ' + segments.length + ' segments'
+      + (missing ? ', ' + missing + ' untranslated' : '')
+      + (added ? ', ' + added + ' new glossary candidate' + (added > 1 ? 's' : '') + ' (see Settings)' : '')
+      + (contentSource === 'snapshot' ? '. Live page could not be read, snapshot summary used' : '') + '.');
   } catch(e) {
-    status.textContent = 'Error: ' + e.message;
+    finish('Error: ' + e.message);
   }
+}
 
-  btn.classList.remove('generating');
-  const flags = { zh: '🇨🇳 Generate Chinese', ko: '🇰🇷 Generate Korean', ja: '🇯🇵 Generate Japanese' };
-  btn.textContent = flags[lang];
+// ─── GLOSSARY PANEL (Settings) ───────────────────────────────
+async function renderGlossaryPanel() {
+  const box = document.getElementById('glossaryPanel');
+  if (!box) return;
+  box.innerHTML = '<div style="color:var(--ink3)">Loading glossaries…</div>';
+  const cands = getGlossaryCandidates();
+  let html = '';
+  for (const lang of ['ko', 'ja', 'zh']) {
+    const L = LOC_LANG[lang];
+    const gl = await loadGlossary(lang);
+    const n = glossaryTerms(gl.glossary).length;
+    const list = cands[lang] || [];
+    html += '<div style="margin-bottom:12px;padding:10px 12px;background:var(--bg);border-radius:8px">'
+      + '<div style="font-size:13px;font-weight:500;color:var(--ink)">' + L.flag + ' ' + L.name + ' <span style="font-weight:400;color:var(--ink3)">· ' + n + ' approved terms · ' + (gl.source === 'repo' ? 'shared file' : 'embedded copy, shared file not found') + ' · ' + (gl.glossary.status || '') + '</span></div>';
+    if (list.length) {
+      html += '<div style="font-size:11px;color:var(--ink3);margin:6px 0 4px">Candidates from your runs (this browser only until committed). Tick the ones the reviewer approved:</div>';
+      list.forEach(function(c, idx) {
+        html += '<label style="display:flex;gap:6px;align-items:flex-start;font-size:12px;margin:3px 0;cursor:pointer">'
+          + '<input type="checkbox" data-lang="' + lang + '" data-idx="' + idx + '" ' + (c.approved ? 'checked' : '') + ' onchange="toggleGlossaryCandidate(this)" style="margin-top:2px">'
+          + '<span><span style="color:var(--ink2)">' + escapeHtml(c.en) + '</span> → ' + escapeHtml(c.tr) + ' <span style="color:var(--ink3)">(' + escapeHtml(c.page.replace('https://www.tuxera.com', '')) + ', ' + c.date + ')</span></span></label>';
+      });
+      html += '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
+        + '<button class="btn btn-red" style="font-size:12px;padding:5px 10px" onclick="commitGlossary(\'' + lang + '\')">' + (GLOSSARY_COMMIT_MODE === 'zapier' ? 'Commit approved to shared glossary' : 'Download updated ' + lang + '.json') + '</button>'
+        + '<button class="btn btn-outline" style="font-size:12px;padding:5px 10px" onclick="clearGlossaryCandidates(\'' + lang + '\')">Clear candidates</button></div>';
+    } else {
+      html += '<div style="font-size:11px;color:var(--ink3);margin-top:4px">No candidates yet. Run a translation and new recurring terms will appear here.</div>';
+    }
+    html += '</div>';
+  }
+  html += '<div style="font-size:11px;color:var(--ink3)">Glossary files: ' + escapeHtml(GLOSSARY_BASE) + 'ko.json, ja.json, zh.json. '
+    + (GLOSSARY_COMMIT_MODE === 'zapier' ? 'Commits go through the Zapier hook.' : 'Commit the downloaded file to the site repo (glossary folder) to share approved terms with everyone.') + '</div>';
+  box.innerHTML = html;
+}
+
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+function toggleGlossaryCandidate(cb) {
+  const all = getGlossaryCandidates();
+  const list = all[cb.dataset.lang] || [];
+  if (list[cb.dataset.idx]) list[cb.dataset.idx].approved = cb.checked;
+  localStorage.setItem('tuxera_glossary_candidates', JSON.stringify(all));
+}
+
+function clearGlossaryCandidates(lang) {
+  const all = getGlossaryCandidates();
+  delete all[lang];
+  localStorage.setItem('tuxera_glossary_candidates', JSON.stringify(all));
+  renderGlossaryPanel();
+}
+
+// Merge ticked candidates into the shared glossary and commit it (download or Zapier).
+async function commitGlossary(lang) {
+  const all = getGlossaryCandidates();
+  const approved = (all[lang] || []).filter(function(c) { return c.approved; });
+  if (!approved.length) { showToast('Tick at least one approved candidate first'); return; }
+  const gl = await loadGlossary(lang);
+  const g = gl.glossary;
+  g.approved_terms = g.approved_terms || {};
+  approved.forEach(function(c) { g.approved_terms[c.en] = c.tr; });
+  g.last_updated = new Date().toISOString().slice(0, 10);
+  if (lang === 'zh' && g.status === 'pending_approval') g.status = 'partially_approved';
+  const json = JSON.stringify(g, null, 2);
+
+  if (GLOSSARY_COMMIT_MODE === 'zapier') {
+    const params = new URLSearchParams();
+    params.append('action', 'glossary_update');
+    params.append('lang', lang);
+    params.append('path', 'glossary/' + lang + '.json');
+    params.append('glossary_json', json);
+    params.append('terms', approved.map(function(c) { return c.en + ' => ' + c.tr; }).join('\n'));
+    try {
+      await fetch(TEAMS_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() });
+      showToast('📚 ' + approved.length + ' term' + (approved.length > 1 ? 's' : '') + ' sent for commit to ' + lang + '.json');
+    } catch(e) { showToast('⚠️ Could not send glossary update — check Zapier webhook'); return; }
+  } else {
+    downloadTextFile(lang + '.json', json, 'application/json;charset=utf-8;');
+    showToast('📚 ' + lang + '.json downloaded with ' + approved.length + ' approved term' + (approved.length > 1 ? 's' : '') + '. Commit it to the site repo.');
+  }
+  // Remove committed candidates from the local list
+  all[lang] = (all[lang] || []).filter(function(c) { return !c.approved; });
+  localStorage.setItem('tuxera_glossary_candidates', JSON.stringify(all));
+  renderGlossaryPanel();
 }
 
 
@@ -3007,10 +3204,10 @@ async function scanPageCTA(url, section) {
 
   const slug = url.replace(/\/$/, '').split('/').pop();
   const wpEndpoint = 'https://www.tuxera.com/wp-json/wp/v2/' + wpType + '?slug=' + slug + '&_fields=content';
-  const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(wpEndpoint);
+  // v50: direct fetch, no proxy
 
   try {
-    const r = await fetch(proxyUrl, { cache: 'no-cache' });
+    const r = await fetch(wpEndpoint, { cache: 'no-cache' });
     const items = await r.json();
     if (items && items.length > 0 && items[0].content && items[0].content.rendered) {
       return hasCTAInContent(items[0].content.rendered) ? 'Yes' : 'No';
@@ -3576,6 +3773,7 @@ const SITEMAPS = [
 // corsproxy.io changed its API format (now requires ?url=), which silently broke
 // sitemap refresh in earlier versions — hence the fallback chain and validation.
 const CORS_PROXIES = [
+  u => u, // v50: direct fetch first (tuxera.com allows cross-origin reads since the Evermade move)
   u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
   u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
   u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)
